@@ -586,6 +586,37 @@ func (self *Item) Link() string {
 	return ""
 }
 
+func (self *Item) AllLinks() iter.Seq[string] {
+	return self.linksIter
+}
+
+func (self *Item) linksIter(yield func(string) bool) {
+	for _, s := range self.Links {
+		if s != "" {
+			if !yield(s) {
+				return
+			}
+		}
+	}
+
+	for _, link := range self.AtomLinks {
+		if link.Href != "" {
+			switch link.Rel {
+			case "", "alternate", "self":
+				if !yield(link.Href) {
+					return
+				}
+			}
+		}
+	}
+
+	if guid := self.GUID; guid != nil {
+		if s := guid.IsPermalink; s == "true" || s == "" {
+			yield(guid.Value)
+		}
+	}
+}
+
 func (self *Item) AllEnclosures() iter.Seq[Enclosure] {
 	return func(yield func(Enclosure) bool) {
 		if self.Enclosure != nil && self.Enclosure.URL != "" {

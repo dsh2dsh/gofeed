@@ -4,7 +4,9 @@
   "items": [
     {
       "title": "Item Title",
-      "guid": "http://example.org/entry/1"
+      "guid": "http://example.org/entry/1",
+      "link": "http://example.org/entry/1",
+      "links": ["http://example.org/entry/1"]
     }
   ]
 }

@@ -66,7 +66,8 @@ func (t *DefaultRSSTranslator) translateFeedItem(rssItem *rss.Item) *Item {
 		Title:           rssItem.GetTitle(),
 		Description:     rssItem.GetDescription(),
 		Content:         rssItem.GetContent(),
-		Links:           rssItem.Links,
+		Link:            rssItem.Link(),
+		Links:           slices.Collect(rssItem.AllLinks()),
 		Updated:         rssItem.GetUpdated(),
 		UpdatedParsed:   rssItem.GetUpdatedParsed(),
 		Published:       rssItem.GetPublished(),
@@ -81,10 +82,6 @@ func (t *DefaultRSSTranslator) translateFeedItem(rssItem *rss.Item) *Item {
 		DublinCoreExt:   rssItem.DublinCoreExt,
 		ITunesExt:       rssItem.ITunesExt,
 		Extensions:      rssItem.Extensions,
-	}
-
-	if len(item.Links) != 0 {
-		item.Link = item.Links[0]
 	}
 	return item
 }

@@ -3,7 +3,12 @@
   "feedVersion": "1.0",
   "title": "Example",
   "items": [
-    {"title": "First", "guid": "https://example.org/items/1"},
+    {
+      "title": "First",
+      "guid": "https://example.org/items/1",
+      "link": "https://example.org/items/1",
+      "links": ["https://example.org/items/1"]
+    },
     {"title": "Second"}
   ]
 }

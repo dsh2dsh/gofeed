@@ -5,7 +5,8 @@
     {
       "link": "http://example.org",
       "links": [
-        "http://example.org"
+        "http://example.org",
+        "http://example.org/entry/1"
       ],
       "guid": "http://example.org/entry/1"
     }
