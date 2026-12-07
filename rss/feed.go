@@ -264,6 +264,9 @@ func (self *Feed) categoriesIter(yield func(string) bool) {
 	if itunes := self.ITunesExt; itunes != nil {
 		if itunes.Keywords != "" {
 			for s := range strings.SplitSeq(itunes.Keywords, ",") {
+				if s = strings.TrimSpace(s); s == "" {
+					continue
+				}
 				if !yield(s) {
 					return
 				}
@@ -524,6 +527,9 @@ func (self *Item) categoriesIter(yield func(string) bool) {
 	if itunes := self.ITunesExt; itunes != nil {
 		if itunes.Keywords != "" {
 			for s := range strings.SplitSeq(itunes.Keywords, ",") {
+				if s = strings.TrimSpace(s); s == "" {
+					continue
+				}
 				if !yield(s) {
 					return
 				}
