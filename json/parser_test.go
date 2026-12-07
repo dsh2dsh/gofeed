@@ -166,3 +166,12 @@ func TestParser_Parse_withUTF8BOM(t *testing.T) {
 	require.NotNil(t, feed)
 	assert.Equal(t, "My Example Feed", feed.Title)
 }
+
+func TestParser_Parse_invalidURF8BOM(t *testing.T) {
+	prefixes := [...]string{"\xef", "\xef\xbb", "\xef\xbb\xbf\xef\xbb\xbf"}
+	for _, prefix := range prefixes {
+		_, err := json.NewParser().Parse(strings.NewReader(
+			prefix + `{"title":"feed"}`))
+		require.Error(t, err)
+	}
+}
