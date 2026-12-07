@@ -314,7 +314,7 @@ func (t *DefaultJSONTranslator) Translate(feed any, opts *options.Parse) (*Feed,
 		return nil, errors.New("Feed did not match expected type of *json.Feed")
 	}
 
-	return &Feed{
+	f := &Feed{
 		FeedVersion:     json.Version,
 		Title:           json.Title,
 		Link:            json.HomePageURL,
@@ -325,7 +325,6 @@ func (t *DefaultJSONTranslator) Translate(feed any, opts *options.Parse) (*Feed,
 		Author:          t.feedAuthor(json),
 		Authors:         t.feedAuthors(json),
 		Language:        json.Language,
-		Items:           t.feedItems(json),
 		Updated:         json.GetUpdated(),
 		UpdatedParsed:   json.GetUpdatedParsed(),
 		Published:       json.GetPublished(),
@@ -338,11 +337,14 @@ func (t *DefaultJSONTranslator) Translate(feed any, opts *options.Parse) (*Feed,
 		// TODO Exipred is missing in global Feed
 		// TODO Hubs is not supported in json.Feed
 		// TODO Extensions is not supported in json.Feed
-	}, nil
+	}
+	f.Items = t.feedItems(json, f)
+
+	return f, nil
 }
 
-func (t *DefaultJSONTranslator) feedItem(jsonItem *json.Item) *Item {
-	return &Item{
+func (t *DefaultJSONTranslator) feedItem(jsonItem *json.Item, feed *Feed) *Item {
+	item := &Item{
 		GUID:            jsonItem.ID,
 		Link:            jsonItem.URL,
 		Links:           jsonItem.Links(),
@@ -358,9 +360,27 @@ func (t *DefaultJSONTranslator) feedItem(jsonItem *json.Item) *Item {
 		Authors:         t.itemAuthors(jsonItem),
 		Categories:      jsonItem.Tags,
 		Enclosures:      t.itemEnclosures(jsonItem),
+	}
 
-		// TODO ExternalURL is missing in global Feed
-		// TODO BannerImage is missing in global Feed
+	inheritFeedAuthors(feed, item)
+	return item
+}
+
+func inheritFeedAuthors(feed *Feed, item *Item) {
+	if item.Author != nil || item.Authors != nil {
+		return
+	}
+
+	if feed.Author != nil {
+		item.Author = new(*feed.Author)
+	}
+
+	if len(feed.Authors) != 0 {
+		authors := slices.Clone(feed.Authors)
+		for i, a := range authors {
+			authors[i] = new(*a)
+		}
+		item.Authors = authors
 	}
 }
 
@@ -406,10 +426,10 @@ func (t *DefaultJSONTranslator) feedImage(json *json.Feed) *Image {
 	return nil
 }
 
-func (t *DefaultJSONTranslator) feedItems(json *json.Feed) []*Item {
+func (t *DefaultJSONTranslator) feedItems(json *json.Feed, feed *Feed) []*Item {
 	items := make([]*Item, len(json.Items))
 	for i, it := range json.Items {
-		items[i] = t.feedItem(it)
+		items[i] = t.feedItem(it, feed)
 	}
 	return items
 }
