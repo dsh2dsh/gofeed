@@ -1,5 +1,5 @@
-github.com/dsh2dsh/goxpp/v2 v2.2.0 h1:jFopC8Vlz8D0nczcVkIxdU7jPedLPcSt9yrEKy8g2LI=
-github.com/dsh2dsh/goxpp/v2 v2.2.0/go.mod h1:QeGQUoJapyD9AcBaUyGgyIrqyFqy0YoquDjRQciwLIs=
+github.com/dsh2dsh/goxpp/v2 v2.3.0 h1:z1GoX2GhPXLT8vypa+FTfBfV4rjrx4/sv0tsldd+7WU=
+github.com/dsh2dsh/goxpp/v2 v2.3.0/go.mod h1:QeGQUoJapyD9AcBaUyGgyIrqyFqy0YoquDjRQciwLIs=
 github.com/itlightning/dateparse v0.2.1 h1:AB0NJTyI0HYcerEUMovKZOiQVBg1mBPxgAnWQwzLP6g=
 github.com/itlightning/dateparse v0.2.1/go.mod h1:xHlmL8lT0L9JIBlaKotRwsoDYpKJskXpiU9ZwbbSkNA=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
