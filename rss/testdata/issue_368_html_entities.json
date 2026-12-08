@@ -1,0 +1,57 @@
+{
+  "title": "Café",
+  "categories": [
+    {
+      "value": "Café"
+    }
+  ],
+  "dcExt": {
+    "creator": "Café",
+    "subject": "Café"
+  },
+  "itunesExt": {
+    "author": "Café",
+    "categories": [
+      {
+        "text": "Café"
+      }
+    ],
+    "owner": {
+      "email": "zoe@example.com",
+      "name": "Zoë"
+    }
+  },
+  "items": [
+    {
+      "title": "Café",
+      "categories": [
+        {
+          "value": "Café"
+        }
+      ],
+      "dcExt": {
+        "creator": "Café",
+        "subject": "Café"
+      },
+      "itunesExt": {
+        "author": "Café"
+      }
+    },
+    {
+      "title": "Café",
+      "categories": [
+        {
+          "value": "Café"
+        }
+      ],
+      "dcExt": {
+        "creator": "Café",
+        "subject": "Café"
+      },
+      "itunesExt": {
+        "author": "Café"
+      }
+    }
+  ],
+  "version": "2.0"
+}
