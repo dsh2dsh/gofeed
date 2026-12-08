@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	stdxml "encoding/xml"
 	"fmt"
+	"html"
 	"io"
 	"iter"
 	"maps"
@@ -475,9 +476,9 @@ func (self *Parser) text(name string) string {
 func (self *Parser) parseAtomText(name string) (string, error) {
 	attrs := self.textAttributes()
 	if attrs.XHTML() {
-		return self.xhtmlContent()
+		return self.xhtmlContent(name, attrs.Escaped())
 	} else if attrs.XML() {
-		return self.xmlContent()
+		return self.xmlContent(attrs.ModeXML())
 	}
 
 	xmlBaseResolver := self.p.XmlBaseResolver()
@@ -521,7 +522,7 @@ func (self *Parser) textAttributes() textAttributes {
 	return attrs
 }
 
-func (self *Parser) xhtmlContent() (string, error) {
+func (self *Parser) xhtmlContent(name string, escaped bool) (string, error) {
 	var content struct {
 		Inner string `xml:",innerxml"`
 		XHTML struct {
@@ -535,13 +536,24 @@ func (self *Parser) xhtmlContent() (string, error) {
 			self.p.Name, err)
 	}
 
-	if content.XHTML.XMLName.Local != "" {
-		return strings.TrimSpace(content.XHTML.Inner), nil
+	s := content.Inner
+	if escaped {
+		s = "<" + name + ">" + html.UnescapeString(s) + "</" + name + ">"
+		if err := stdxml.Unmarshal([]byte(s), &content); err != nil {
+			return "", fmt.Errorf("gofeed/atom: unmarshal unescaped xhtml %q: %w",
+				name, err)
+		}
+		s = content.Inner
 	}
-	return strings.TrimSpace(content.Inner), nil
+
+	if content.XHTML.XMLName.Local != "" {
+		s = content.XHTML.Inner
+	}
+	s = strings.TrimSpace(s)
+	return s, nil
 }
 
-func (self *Parser) xmlContent() (string, error) {
+func (self *Parser) xmlContent(modeXML bool) (string, error) {
 	var xmlContent struct {
 		InnerXML string `xml:",innerxml"`
 	}
@@ -550,7 +562,12 @@ func (self *Parser) xmlContent() (string, error) {
 		return "", fmt.Errorf("gofeed/atom: extract xhtml text from %q: %w",
 			self.p.Name, err)
 	}
-	return strings.TrimSpace(xmlContent.InnerXML), nil
+
+	s := strings.TrimSpace(xmlContent.InnerXML)
+	if modeXML {
+		s = html.UnescapeString(s)
+	}
+	return s, nil
 }
 
 func (self *Parser) language() string {

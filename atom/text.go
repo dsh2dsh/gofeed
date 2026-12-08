@@ -12,9 +12,11 @@ func (self *textAttributes) XHTML() bool {
 }
 
 func (self *textAttributes) XML() bool {
-	return self.Mode == "xml" || strings.HasSuffix(self.Type, "+xml") ||
+	return self.ModeXML() || strings.HasSuffix(self.Type, "+xml") ||
 		strings.HasSuffix(self.Type, "/xml")
 }
+
+func (self *textAttributes) ModeXML() bool { return self.Mode == "xml" }
 
 func (self *textAttributes) Encoded() bool {
 	if self.Mode == "base64" {
@@ -42,3 +44,5 @@ func (self *textAttributes) Encoded() bool {
 	}
 	return false
 }
+
+func (self *textAttributes) Escaped() bool { return self.Mode == "escaped" }
