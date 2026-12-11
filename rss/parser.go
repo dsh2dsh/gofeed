@@ -135,6 +135,10 @@ func (self *Parser) makeChildrenSeq(name string) iter.Seq[string] {
 }
 
 func (self *Parser) channel(name string) {
+	if self.feed.Version == "" {
+		self.feed.Version = self.version("rdf")
+	}
+
 	children := self.makeChildrenSeq(name)
 	if children == nil {
 		return
