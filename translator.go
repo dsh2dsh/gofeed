@@ -34,7 +34,7 @@ func (t *DefaultRSSTranslator) Translate(feed any, opts *options.Parse) (*Feed, 
 		return nil, errors.New("Feed did not match expected type of *rss.Feed")
 	}
 
-	return &Feed{
+	translated := &Feed{
 		Title:           rss.GetTitle(),
 		Description:     rss.GetDescription(),
 		Link:            rss.Link(),
@@ -44,7 +44,6 @@ func (t *DefaultRSSTranslator) Translate(feed any, opts *options.Parse) (*Feed, 
 		UpdatedParsed:   rss.GetUpdatedParsed(),
 		Published:       rss.PubDate,
 		PublishedParsed: rss.PubDateParsed,
-		Author:          t.feedAuthor(rss),
 		Authors:         t.feedAuthors(rss),
 		Language:        rss.GetLanguage(),
 		Image:           t.feedImage(rss),
@@ -58,7 +57,12 @@ func (t *DefaultRSSTranslator) Translate(feed any, opts *options.Parse) (*Feed, 
 		Extensions:      rss.Extensions,
 		FeedVersion:     rss.Version,
 		FeedType:        "rss",
-	}, nil
+	}
+
+	if len(translated.Authors) != 0 {
+		translated.Author = translated.Authors[0]
+	}
+	return translated, nil
 }
 
 func (t *DefaultRSSTranslator) translateFeedItem(rssItem *rss.Item) *Item {
@@ -72,8 +76,6 @@ func (t *DefaultRSSTranslator) translateFeedItem(rssItem *rss.Item) *Item {
 		UpdatedParsed:   rssItem.GetUpdatedParsed(),
 		Published:       rssItem.GetPublished(),
 		PublishedParsed: rssItem.GetPublishedParsed(),
-		Author:          t.itemAuthor(rssItem),
-		Authors:         t.itemAuthors(rssItem),
 		GUID:            rssItem.GetGUID(),
 		Image:           t.itemImage(rssItem),
 		Categories:      slices.Collect(rssItem.AllCategories()),
@@ -83,24 +85,34 @@ func (t *DefaultRSSTranslator) translateFeedItem(rssItem *rss.Item) *Item {
 		ITunesExt:       rssItem.ITunesExt,
 		Extensions:      rssItem.Extensions,
 	}
+
+	item.Authors = t.itemAuthors(rssItem)
+	if len(item.Authors) != 0 {
+		item.Author = item.Authors[0]
+	}
 	return item
 }
 
-func (t *DefaultRSSTranslator) feedAuthor(rss *rss.Feed) *Person {
+func (t *DefaultRSSTranslator) feedAuthors(rss *rss.Feed) []*Person {
 	if name, address, ok := rss.GetAuthor(); ok {
-		return &Person{
-			Name:  name,
-			Email: address,
+		return []*Person{{Name: name, Email: address}}
+	}
+
+	atomFeed := rss.AtomExt
+	if atomFeed == nil || len(atomFeed.Authors) == 0 {
+		return nil
+	}
+
+	authors := atomFeed.Authors
+	persons := make([]*Person, len(authors))
+	for i, a := range authors {
+		persons[i] = &Person{
+			Name:  a.Name,
+			Email: a.Email,
+			URL:   a.URI,
 		}
 	}
-	return nil
-}
-
-func (t *DefaultRSSTranslator) feedAuthors(rss *rss.Feed) []*Person {
-	if author := t.feedAuthor(rss); author != nil {
-		return []*Person{author}
-	}
-	return nil
+	return persons
 }
 
 func (t *DefaultRSSTranslator) feedImage(rss *rss.Feed) *Image {
@@ -122,21 +134,35 @@ func (t *DefaultRSSTranslator) feedItems(rss *rss.Feed) []*Item {
 	return items
 }
 
-func (t *DefaultRSSTranslator) itemAuthor(rssItem *rss.Item) *Person {
+func (t *DefaultRSSTranslator) itemAuthors(rssItem *rss.Item) []*Person {
+	var persons []*Person
 	if name, address, ok := rssItem.GetAuthor(); ok {
-		return &Person{
-			Name:  name,
-			Email: address,
+		return []*Person{{Name: name, Email: address}}
+	}
+
+	atomItem := rssItem.AtomExt
+	if atomItem == nil {
+		return nil
+	}
+
+	authors := atomItem.Authors
+	if len(authors) == 0 && atomItem.Source != nil {
+		authors = atomItem.Source.Authors
+	}
+
+	if len(authors) == 0 {
+		return nil
+	}
+
+	persons = make([]*Person, len(authors))
+	for i, a := range authors {
+		persons[i] = &Person{
+			Name:  a.Name,
+			Email: a.Email,
+			URL:   a.URI,
 		}
 	}
-	return nil
-}
-
-func (t *DefaultRSSTranslator) itemAuthors(rssItem *rss.Item) []*Person {
-	if author := t.itemAuthor(rssItem); author != nil {
-		return []*Person{author}
-	}
-	return nil
+	return persons
 }
 
 func (t *DefaultRSSTranslator) itemImage(rssItem *rss.Item) *Image {
@@ -177,7 +203,7 @@ func (t *DefaultAtomTranslator) Translate(feed any, opts *options.Parse) (*Feed,
 		return nil, errors.New("Feed did not match expected type of *atom.Feed")
 	}
 
-	return &Feed{
+	translated := &Feed{
 		Title:         atom.Title,
 		Description:   atom.Subtitle,
 		Link:          atom.GetLink(),
@@ -185,22 +211,26 @@ func (t *DefaultAtomTranslator) Translate(feed any, opts *options.Parse) (*Feed,
 		Links:         atom.GetLinks(),
 		Updated:       atom.Updated,
 		UpdatedParsed: atom.UpdatedParsed,
-		Author:        t.feedAuthor(atom),
 		Authors:       t.feedAuthors(atom),
 		Language:      atom.Language,
 		Image:         t.feedImage(atom),
 		Copyright:     atom.Rights,
 		Categories:    atom.GetCategories(),
 		Generator:     atom.GetGenerator(),
-		Items:         t.feedItems(atom),
 		Extensions:    atom.Extensions,
 		FeedVersion:   atom.Version,
 		FeedType:      "atom",
-	}, nil
+	}
+	translated.Items = t.feedItems(atom, translated)
+
+	if len(translated.Authors) != 0 {
+		translated.Author = translated.Authors[0]
+	}
+	return translated, nil
 }
 
-func (t *DefaultAtomTranslator) feedItem(entry *atom.Entry) *Item {
-	return &Item{
+func (t *DefaultAtomTranslator) feedItem(entry *atom.Entry, feed *Feed) *Item {
+	item := &Item{
 		Title:           entry.Title,
 		Description:     entry.Summary,
 		Content:         entry.GetContent(),
@@ -210,20 +240,23 @@ func (t *DefaultAtomTranslator) feedItem(entry *atom.Entry) *Item {
 		UpdatedParsed:   entry.UpdatedParsed,
 		Published:       entry.GetPublished(),
 		PublishedParsed: entry.GetPublishedParsed(),
-		Author:          t.itemAuthor(entry),
 		Authors:         t.itemAuthors(entry),
 		GUID:            entry.ID,
 		Categories:      entry.GetCategories(),
 		Enclosures:      t.itemEnclosures(entry),
 		Extensions:      entry.Extensions,
 	}
-}
 
-func (t *DefaultAtomTranslator) feedAuthor(atom *atom.Feed) *Person {
-	if a := atom.GetAuthor(); a != nil {
-		return &Person{Name: a.Name, Email: a.Email, URL: a.URI}
+	authors := t.itemAuthors(entry)
+	if len(authors) == 0 {
+		authors = feed.Authors
 	}
-	return nil
+	item.Authors = authors
+
+	if len(authors) != 0 {
+		item.Author = authors[0]
+	}
+	return item
 }
 
 func (t *DefaultAtomTranslator) feedAuthors(atom *atom.Feed) []*Person {
@@ -249,31 +282,29 @@ func (t *DefaultAtomTranslator) feedImage(atom *atom.Feed) *Image {
 	return nil
 }
 
-func (t *DefaultAtomTranslator) feedItems(atom *atom.Feed) []*Item {
+func (t *DefaultAtomTranslator) feedItems(atom *atom.Feed, feed *Feed) []*Item {
 	items := make([]*Item, len(atom.Entries))
 	for i, entry := range atom.Entries {
-		items[i] = t.feedItem(entry)
+		items[i] = t.feedItem(entry, feed)
 	}
 	return items
 }
 
-func (t *DefaultAtomTranslator) itemAuthor(entry *atom.Entry) *Person {
-	if a := entry.GetAuthor(); a != nil {
-		return &Person{Name: a.Name, Email: a.Email, URL: a.URI}
-	}
-	return nil
-}
-
 func (t *DefaultAtomTranslator) itemAuthors(entry *atom.Entry) []*Person {
-	if len(entry.Authors) == 0 {
+	authors := entry.Authors
+	if len(authors) == 0 && entry.Source != nil {
+		authors = entry.Source.Authors
+	}
+
+	if len(authors) == 0 {
 		return nil
 	}
 
-	authors := make([]*Person, len(entry.Authors))
-	for i, a := range entry.Authors {
-		authors[i] = &Person{Name: a.Name, Email: a.Email, URL: a.URI}
+	persons := make([]*Person, len(authors))
+	for i, a := range authors {
+		persons[i] = &Person{Name: a.Name, Email: a.Email, URL: a.URI}
 	}
-	return authors
+	return persons
 }
 
 func (t *DefaultAtomTranslator) itemEnclosures(entry *atom.Entry) []*Enclosure {
