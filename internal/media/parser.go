@@ -107,6 +107,12 @@ func (self *parser) appendContent(name string, contents []ext.MediaContent,
 		var err error
 		switch name {
 		case "url":
+			if value != "" {
+				u, err := self.p.XmlBaseResolveUrl(value)
+				if err == nil && u != nil {
+					value = u.String()
+				}
+			}
 			c.URL = value
 		case "type":
 			c.Type = value

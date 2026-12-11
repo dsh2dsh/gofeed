@@ -486,7 +486,14 @@ func (self *Parser) textInputBody(name string, ti *TextInput) {
 	case "name":
 		ti.Name = self.p.Text()
 	case "link":
-		ti.Link = self.p.Text()
+		link := self.p.Text()
+		if link != "" {
+			u, err := self.p.XmlBaseResolveUrl(link)
+			if err == nil && u != nil {
+				link = u.String()
+			}
+		}
+		ti.Link = link
 	default:
 		self.p.Skip(name)
 	}

@@ -174,3 +174,43 @@ func TestParser_Parse_RDFVersionOnChannel(t *testing.T) {
 		})
 	}
 }
+
+// <textInput><link> must resolve relative URLs against the in-scope xml:base
+// (issue #404).
+func TestParser_Parse_textInputXMLBase(t *testing.T) {
+	data := `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xml:base="https://example.org/media/">
+		<channel>
+			<title>Videos</title>
+			<textInput>
+				<title>Search</title>
+				<description>Find</description>
+				<name>q</name>
+				<link>search</link>
+			</textInput>
+			<item>
+				<title>Clip</title>
+				<media:group>
+					<media:content url="clip.mp4" type="video/mp4"/>
+				</media:group>
+			</item>
+		</channel>
+	</rss>`
+
+	f, err := rss.NewParser().Parse(strings.NewReader(data))
+	require.NoError(t, err)
+
+	require.NotNil(t, f.TextInput)
+	assert.Equal(t, "https://example.org/media/search", f.TextInput.Link)
+
+	require.Len(t, f.Items, 1)
+	item := f.Items[0]
+
+	require.NotNil(t, item.Media)
+	groups := item.Media.Groups
+
+	require.Len(t, groups, 1)
+	contents := groups[0].Contents
+
+	require.Len(t, contents, 1)
+	assert.Equal(t, "https://example.org/media/clip.mp4", contents[0].URL)
+}
